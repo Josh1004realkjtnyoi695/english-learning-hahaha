@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>雅思9 數位語言教材</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#f0f8ff; }
+  .container { display:flex; height:100vh; }
+  .sidebar {
+    width:240px;
+    background: linear-gradient(to bottom, #ff9a9e, #fad0c4);
+    padding:20px; color:#fff;
+    box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+  }
+  .sidebar h2 { text-align:center; margin-top:0; }
+  .sidebar button {
+    display:block; width:100%; margin:10px 0; padding:12px; border:none;
+    border-radius:10px; font-weight:bold; cursor:pointer;
+    background: linear-gradient(135deg,#ffecd2,#fcb69f); color:#333; transition:.3s;
+  }
+  .sidebar button:hover {
+    background: linear-gradient(135deg,#f6d365,#fda085);
+  }
+  .main {
+    flex:1; padding:20px; overflow-y:auto;
+    background: linear-gradient(to bottom, #c0f0c0, #f0f8ff);
+  }
+  .section { display:none; margin-bottom:30px; padding:20px; border-radius:15px;
+    background: linear-gradient(135deg,#ffe0e0,#c0f0c0); box-shadow:0 4px 8px rgba(0,0,0,0.2);}
+  .section.active { display:block; }
+  h1,h2 { text-align:center; text-shadow:1px 1px 2px #fff; }
+  input[type="text"], select { padding:8px; margin-top:5px; width:100%; max-width:400px; border-radius:5px; border:1px solid #ccc; }
+  button.submit-btn { margin-top:10px; padding:10px 20px; border:none; border-radius:8px; background:#3498db; color:white; font-weight:bold; cursor:pointer; transition:.3s; }
+  button.submit-btn:hover { background:#2980b9; }
+  .feedback { margin-top:10px; font-weight:bold; padding:10px; border-radius:8px; color:#fff; white-space: pre-line; }
+  .question-block { margin-bottom:20px; padding:10px; border-radius:10px; background: linear-gradient(135deg,#ffd3b6,#caffbf); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="sidebar">
+    <h2>字彙單元</h2>
+    <button onclick="showSection('vocab')">單字題</button>
+    <button onclick="showSection('fill')">填空題</button>
+    <button onclick="showSection('mc')">多選題</button>
+    <button onclick="showSection('reading')">閱讀題</button>
+  </div>
+
+  <div class="main">
+    <div id="vocab" class="section"></div>
+    <div id="fill" class="section"></div>
+    <div id="mc" class="section"></div>
+    <div id="reading" class="section"></div>
+  </div>
+</div>
+
+<script>
+// 題庫
+const vocabData = [
+  {q:"meticulous", options:["細心的","迅速的","困難的"], answer:"細心的", explanation:{"細心的":"正確答案","迅速的":"速度快","困難的":"有挑戰"} },
+  {q:"exacerbate", options:["加劇","改善","忽略"], answer:"加劇", explanation:{"加劇":"正確答案","改善":"相反意思","忽略":"無關"} },
+  {q:"ameliorate", options:["改善","惡化","忽視"], answer:"改善", explanation:{"改善":"正確答案","惡化":"相反意思","忽視":"無關"} },
+  {q:"mitigate", options:["緩和","加重","忽略"], answer:"緩和", explanation:{"緩和":"正確答案","加重":"相反意思","忽略":"無關"} },
+  {q:"concur", options:["同意","反對","忽視"], answer:"同意", explanation:{"同意":"正確答案","反對":"相反意思","忽視":"無關"} }
+];
+
+const fillData = [
+  {q:"He ______ the meeting due to urgent matters.", answer:"called off", explanation:{"called off":"正確答案","postponed":"延後會議","delayed":"延遲"} },
+  {q:"They tried to ______ the problem quickly.", answer:"resolve", explanation:{"resolve":"正確答案","ignore":"忽視","worsen":"惡化"} },
+  {q:"The manager asked us to ______ the report.", answer:"review", explanation:{"review":"正確答案","destroy":"破壞","forget":"忘記"} },
+  {q:"We must ______ the risk before proceeding.", answer:"assess", explanation:{"assess":"正確答案","ignore":"忽略","worsen":"惡化"} },
+  {q:"She managed to ______ the situation calmly.", answer:"handle", explanation:{"handle":"正確答案","ignore":"忽略","ruin":"破壞"} }
+];
+
+const mcData = [
+  {q:"哪些單字表示加劇負面影響？", options:["aggravate","exacerbate","ameliorate","mitigate"], answer:["aggravate","exacerbate"], explanation:{"aggravate":"正確","exacerbate":"正確","ameliorate":"錯誤","mitigate":"錯誤"} },
+  {q:"哪些單字表示改善？", options:["ameliorate","mitigate","worsen","exacerbate"], answer:["ameliorate","mitigate"], explanation:{"ameliorate":"正確","mitigate":"正確","worsen":"錯誤","exacerbate":"錯誤"} },
+  {q:"哪些單字表示緩和？", options:["mitigate","exacerbate","ameliorate","aggravate"], answer:["mitigate","ameliorate"], explanation:{"mitigate":"正確","ameliorate":"正確","exacerbate":"錯誤","aggravate":"錯誤"} },
+  {q:"哪些單字表示惡化？", options:["worsen","aggravate","mitigate","ameliorate"], answer:["worsen","aggravate"], explanation:{"worsen":"正確","aggravate":"正確","mitigate":"錯誤","ameliorate":"錯誤"} },
+  {q:"哪些單字表示同意？", options:["concur","agree","disagree","oppose"], answer:["concur","agree"], explanation:{"concur":"正確","agree":"正確","disagree":"錯誤","oppose":"錯誤"} }
+];
+
+const readingData = [
+  {q:"Global warming has the potential to exacerbate extreme weather conditions. What does 'exacerbate' mean?", answer:"加劇", explanation:{"加劇":"正確","改善":"錯誤","忽略":"錯誤"} },
+  {q:"Immediate action is required to mitigate effects. What does 'mitigate' mean?", answer:"緩和", explanation:{"緩和":"正確","加重":"錯誤"} },
+  {q:"The manager asked us to review the report. What does 'review' mean?", answer:"審查", explanation:{"審查":"正確","忽視":"錯誤"} },
+  {q:"She tried to resolve the problem quickly. What does 'resolve' mean?", answer:"解決", explanation:{"解決":"正確","惡化":"錯誤"} },
+  {q:"They concurred with the proposal. What does 'concur' mean?", answer:"同意", explanation:{"同意":"正確","反對":"錯誤"} }
+];
+
+// 渲染題目
+function renderQuestions(containerId, data, type){
+  const container = document.getElementById(containerId);
+  container.innerHTML="";
+  data.forEach((item,index)=>{
+    const block=document.createElement("div");
+    block.className="question-block";
+    if(type==="vocab"){
+      block.innerHTML=`<p>${index+1}. ${item.q}</p>
+        <select id="${containerId}-answer-${index}">
+        <option value="">選擇答案</option>
+        ${item.options.map(opt=>`<option value="${opt}">${opt}</option>`).join('')}
+        </select>
+        <button class="submit-btn" onclick="checkAnswer('${containerId}',${index})">提交答案</button>
+        <div class="feedback" id="${containerId}-feedback-${index}"></div>`;
+    }else if(type==="fill" || type==="reading"){
+      block.innerHTML=`<p>${index+1}. ${item.q}</p>
+        <input type="text" id="${containerId}-answer-${index}" placeholder="填入答案">
+        <button class="submit-btn" onclick="checkAnswer('${containerId}',${index})">提交答案</button>
+        <div class="feedback" id="${containerId}-feedback-${index}"></div>`;
+    }else if(type==="mc"){
+      block.innerHTML=`<p>${index+1}. ${item.q}</p>
+        ${item.options.map((opt,i)=>`<input type="checkbox" id="${containerId}-${index}-opt${i}" value="${opt}"> ${opt}<br>`).join('')}
+        <button class="submit-btn" onclick="checkAnswer('${containerId}',${index})">提交答案</button>
+        <div class="feedback" id="${containerId}-feedback-${index}"></div>`;
+    }
+    container.appendChild(block);
+  });
+}
+
+// 初始化
+renderQuestions("vocab", vocabData, "vocab");
+renderQuestions("fill", fillData, "fill");
+renderQuestions("mc", mcData, "mc");
+renderQuestions("reading", readingData, "reading");
+
+// 顯示切換
+function showSection(id){
+  ["vocab","fill","mc","reading"].forEach(s=>{
+    document.getElementById(s).classList.remove("active");
+  });
+  document.getElementById(id).classList.add("active");
+}
+
+// 一開始顯示單字題
+showSection("vocab");
+
+// 檢查答案
+function checkAnswer(containerId,index){
+  let dataMap={"vocab":vocabData,"fill":fillData,"mc":mcData,"reading":readingData};
+  const data=dataMap[containerId][index];
+  const feedback=document.getElementById(`${containerId}-feedback-${index}`);
+  if(containerId==="mc"){
+    let selected=[];
+    for(let i=0;i<data.options.length;i++){
+      if(document.getElementById(`${containerId}-${index}-opt${i}`).checked){
+        selected.push(data.options[i]);
+      }
+    }
+    const correct=data.answer.sort().join(",");
+    if(selected.sort().join(",")===correct){
+      feedback.innerText="答對了！🎉";
+      feedback.style.backgroundColor="#2ecc71";
+    }else{
+      let msg="答錯了！\n";
+      for(let key in data.explanation) msg+=`${key}: ${data.explanation[key]}\n`;
+      feedback.innerText=msg;
+      feedback.style.backgroundColor="#e74c3c";
+    }
+  }else{
+    const answerField=document.getElementById(`${containerId}-answer-${index}`);
+    const val=answerField.value.trim();
+    if(val.toLowerCase()===data.answer.toLowerCase()){
+      feedback.innerText="答對了！🎉";
+      feedback.style.backgroundColor="#2ecc71";
+    }else{
+      let msg="答錯了！\n";
+      for(let key in data.explanation) msg+=`${key}: ${data.explanation[key]}\n`;
+      feedback.innerText=msg;
+      feedback.style.backgroundColor="#e74c3c";
+    }
+  }
+}
+</script>
+
+</body>
+</html>
